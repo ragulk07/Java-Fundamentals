@@ -216,6 +216,13 @@ header {
   background: var(--surface-alt);
   color: var(--ink-secondary);
   border: 1px solid var(--line);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+a.tag:hover {
+  border-color: var(--pri);
+  color: var(--pri);
+  background: var(--pri-bg);
 }
 .prog-row {
   margin-bottom: 18px;
@@ -276,7 +283,10 @@ footer {
         <div class="brand-sub">Interactive Offline &amp; Cloud Java Practice Suite</div>
       </div>
     </div>
-    <button class="btn-icon" id="th" title="Toggle Light/Dark Theme">🌙</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <a class="tag" href="notes.html" style="font-size:13px;padding:8px 13px;border-radius:10px;">📖 Study Notes</a>
+      <button class="btn-icon" id="th" title="Toggle Light/Dark Theme">🌙</button>
+    </div>
   </header>
 
   <section class="hero">
@@ -312,19 +322,19 @@ footer {
       </div>
     </a>
 
-    <a class="card" href="basic1.html" id="card-basic1">
+    <div class="card" id="card-basic1" style="cursor:default;">
       <div>
         <div class="card-top">
           <span class="badge basic1">Basic 1</span>
           <span class="card-count">100 Challenges</span>
         </div>
         <h3>Datatypes, I/O &amp; Variables</h3>
-        <p>100 thinking-level &amp; LeetCode O(1) challenges strictly within Datatypes, Input in Java, Output in Java, and Variables (with String &amp; Math).</p>
+        <p>100 thinking-level &amp; LeetCode O(1) challenges strictly within Datatypes, Input in Java, Output in Java, and Variables (with String &amp; Math). Click any topic below to open its study notes:</p>
         <div class="tags">
-          <span class="tag">Datatypes</span>
-          <span class="tag">Input in Java</span>
-          <span class="tag">Output in Java</span>
-          <span class="tag">Variables</span>
+          <a class="tag" href="notes.html#datatypes" title="Open Datatypes Notes">📖 Datatypes</a>
+          <a class="tag" href="notes.html#input" title="Open Input in Java Notes">📖 Input in Java</a>
+          <a class="tag" href="notes.html#output" title="Open Output in Java Notes">📖 Output in Java</a>
+          <a class="tag" href="notes.html#variables" title="Open Variables & O(1) Math Notes">📖 Variables</a>
         </div>
       </div>
       <div>
@@ -335,9 +345,9 @@ footer {
           </div>
           <div class="prog-bg"><div class="prog-fill" id="bar-basic1"></div></div>
         </div>
-        <div class="cta">Open Basic 1 →</div>
+        <a class="cta" href="basic1.html" style="text-decoration:none;">Open Basic 1 →</a>
       </div>
-    </a>
+    </div>
   </section>
 </div>
 

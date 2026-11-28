@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Java Study Notes · Datatypes, Input, Output &amp; Variables</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --ink: #0f172a;
+  --ink-secondary: #475569;
+  --mut: #64748b;
+  --line: #e2e8f0;
+  --pri: #2563eb;
+  --pri-hover: #1d4ed8;
+  --pri-bg: #eff6ff;
+  --ok: #16a34a;
+  --ok-bg: #dcfce7;
+  --warn: #d97706;
+  --warn-bg: #fef3c7;
+  --code-bg: #0f172a;
+  --code-ink: #e2e8f0;
+  --shadow: 0 4px 12px -2px rgb(0 0 0 / 0.06);
+  --font-mono: Consolas, 'Cascadia Mono', 'Segoe UI Mono', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-alt: #1a2234;
+    --ink: #f8fafc;
+    --ink-secondary: #cbd5e1;
+    --mut: #94a3b8;
+    --line: #1f293d;
+    --pri: #3b82f6;
+    --pri-hover: #60a5fa;
+    --pri-bg: #172554;
+    --ok: #22c55e;
+    --ok-bg: #052e16;
+    --warn: #fbbf24;
+    --warn-bg: #451a03;
+    --code-bg: #070b12;
+    --code-ink: #e2e8f0;
+    --shadow: 0 4px 12px -2px rgb(0 0 0 / 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: #111827;
+  --surface-alt: #1a2234;
+  --ink: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --mut: #94a3b8;
+  --line: #1f293d;
+  --pri: #3b82f6;
+  --pri-hover: #60a5fa;
+  --pri-bg: #172554;
+  --ok: #22c55e;
+  --ok-bg: #052e16;
+  --warn: #fbbf24;
+  --warn-bg: #451a03;
+  --code-bg: #070b12;
+  --code-ink: #e2e8f0;
+  --shadow: 0 4px 12px -2px rgb(0 0 0 / 0.35);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px 18px 60px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--mut);
+}
+.hdr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-nav {
+  text-decoration: none;
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.btn-nav:hover {
+  border-color: var(--pri);
+  transform: translateY(-1px);
+}
+.btn-nav.pri {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.btn-nav.pri:hover {
+  background: var(--pri-hover);
+}
+.btn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 17px;
+  cursor: pointer;
+}
+.topic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 10px;
+  z-index: 20;
+}
+.topic-pill {
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  padding: 8px 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.topic-pill:hover {
+  border-color: var(--pri);
+  color: var(--pri);
+}
+.topic-pill.active {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.topic-sec {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow);
+}
+.topic-sec.hidden {
+  display: none;
+}
+.sec-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+.sec-hdr h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.sec-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--pri-bg);
+  color: var(--pri);
+}
+h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+p, li {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--surface-alt);
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.code-wrap {
+  position: relative;
+  margin: 10px 0 16px;
+}
+pre {
+  margin: 0;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+.copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255,255,255,0.12);
+  color: #f8fafc;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy-btn:hover { background: rgba(255,255,255,0.22); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 16px;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--ink);
+}
+.callout {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin: 12px 0 16px;
+  font-size: 13.5px;
+  border-left: 4px solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--ink);
+}
+.callout.tip {
+  border-left-color: var(--ok);
+  background: var(--ok-bg);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><img src="favicon.svg" alt="Java" style="width:100%;height:100%;display:block;"></div>
+      <div>
+        <h1>Java Fundamentals · Study Notes</h1>
+        <div class="brand-sub">Complete Concept Guide for All 100 Basic 1 Challenges</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <a class="btn-nav" href="index.html">🏠 Hub</a>
+      <a class="btn-nav pri" href="basic1.html">⚡ Practice Basic 1</a>
+      <button class="btn-icon" id="th" title="Toggle Light/Dark Theme">🌙</button>
+    </div>
+  </header>
+
+  <nav class="topic-bar" id="topicBar">
+    <button class="topic-pill active" data-topic="all">All Topics</button>
+    <button class="topic-pill" data-topic="datatypes">1. Datatypes &amp; Casting</button>
+    <button class="topic-pill" data-topic="input">2. Input in Java</button>
+    <button class="topic-pill" data-topic="output">3. Output in Java</button>
+    <button class="topic-pill" data-topic="variables">4. Variables &amp; O(1) Math</button>
+    <button class="topic-pill" data-topic="math">5. String &amp; Math Helpers</button>
+  </nav>
+
+  <!-- TOPIC 1: DATATYPES -->
+  <section class="topic-sec" id="datatypes">
+    <div class="sec-hdr">
+      <h2>1. Datatypes, Type Casting &amp; Bit Representation</h2>
+      <span class="sec-badge">Unlocks Q1 – Q25</span>
+    </div>
+
+    <h3>1.1 Primitive Datatypes &amp; Exact Ranges</h3>
+    <p>Java has 8 primitive types. Knowing their exact bit widths and overflow boundaries is essential for avoiding silent bugs:</p>
+    <table>
+      <tr><th>Type</th><th>Size</th><th>Range / Precision</th><th>When to Use</th></tr>
+      <tr><td><code>byte</code></td><td>8-bit</td><td>-128 to 127</td><td>Raw byte packing, small signed values</td></tr>
+      <tr><td><code>short</code></td><td>16-bit</td><td>-32,768 to 32,767</td><td>Compact 16-bit integers</td></tr>
+      <tr><td><code>int</code></td><td>32-bit</td><td>-2,147,483,648 to 2,147,483,647 (~2.14×10⁹)</td><td>Default integer type (wraps on overflow!)</td></tr>
+      <tr><td><code>long</code></td><td>64-bit</td><td>-9.22×10¹⁸ to 9.22×10¹⁸</td><td>Products of ints, sums 1..n, timestamps, bitmasks</td></tr>
+      <tr><td><code>float</code></td><td>32-bit</td><td>~6–7 significant decimal digits</td><td>Exact precision lost above <code>16,777,216</code> (2²⁴)</td></tr>
+      <tr><td><code>double</code></td><td>64-bit</td><td>~15–16 significant decimal digits</td><td>Default decimal type (geometry, interest, averages)</td></tr>
+      <tr><td><code>char</code></td><td>16-bit</td><td>0 to 65,535 (Unicode / ASCII)</td><td>Characters: <code>'0'=48</code>, <code>'A'=65</code>, <code>'a'=97</code></td></tr>
+      <tr><td><code>boolean</code></td><td>1-bit</td><td><code>true</code> or <code>false</code></td><td>Flags, parity checks, comparisons</td></tr>
+    </table>
+
+    <h3>1.2 Overflow &amp; Type Promotion Rules</h3>
+    <div class="callout">
+      <strong>⚠️ Classic Trap:</strong> Multiplying two <code>int</code>s overflows <em>before</em> assignment to a <code>long</code>! Always cast at least one operand to <code>long</code> first: <code>long prod = (long) a * b;</code>
+    </div>
+    <ul>
+      <li><strong>Overflow-Safe Average:</strong> <code>(a + b) / 2</code> overflows if <code>a + b &gt; Integer.MAX_VALUE</code>. Use <code>((long) a + b) / 2</code> or bitwise <code>(a &amp; b) + ((a ^ b) &gt;&gt; 1)</code>.</li>
+      <li><strong><code>Integer.MIN_VALUE</code> Negation Trap:</strong> <code>-(-2147483648)</code> overflows back to <code>-2147483648</code> in 32-bit <code>int</code> (and <code>Long.MIN_VALUE</code> does the same in 64-bit <code>long</code>!).</li>
+      <li><strong>Narrowing Casts:</strong> Casting <code>(byte) n</code> keeps only the lowest 8 bits; <code>(short) n</code> keeps 16 bits; <code>(int)(char) n</code> keeps 16 unsigned bits (<code>0..65535</code>).</li>
+    </ul>
+
+    <h3>1.3 <code>char</code> &amp; ASCII Arithmetic</h3>
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>char c = 'A';
+int digit = '7' - '0';                 // 7 (char digit -> int)
+char toggled = (char) (c ^ 32);        // 'a' (XOR 32 flips bit 5: upper <-> lower)
+char shifted = (char) ('a' + (((c - 'a' + k) % 26) + 26) % 26); // circular shift</pre>
+    </div>
+
+    <h3>1.4 Bitwise Operators &amp; O(1) Bit Tricks</h3>
+    <table>
+      <tr><th>Operation</th><th>Formula / Method</th><th>Meaning</th></tr>
+      <tr><td>Pack 4 bytes into <code>int</code></td><td><code>(a &lt;&lt; 24) | (b &lt;&lt; 16) | (c &lt;&lt; 8) | d</code></td><td>IPv4 / ARGB packing; use <code>val &amp; 0xFFFFFFFFL</code> for unsigned</td></tr>
+      <tr><td>Unpack byte <code>k</code></td><td><code>(n &gt;&gt;&gt; 24) &amp; 0xFF</code></td><td>Unsigned right shift <code>&gt;&gt;&gt;</code> prevents sign extension</td></tr>
+      <tr><td>Opposite signs check</td><td><code>(a ^ b) &lt; 0</code></td><td><code>true</code> iff sign bits differ (no multiplication overflow!)</td></tr>
+      <tr><td>Power of 2 / Power of 4</td><td><code>n &gt; 0 &amp;&amp; (n &amp; (n - 1)) == 0</code></td><td>For power of 4, also check <code>(n &amp; 0x55555555) != 0</code></td></tr>
+      <tr><td>Isolate / Clear lowest 1-bit</td><td><code>n &amp; -n</code> / <code>n &amp; (n - 1)</code></td><td>Core bit tricks used in Fenwick trees &amp; subsets</td></tr>
+      <tr><td>Swap even &amp; odd bits</td><td><code>((n &amp; 0xAAAAAAAA) &gt;&gt;&gt; 1) | ((n &amp; 0x55555555) &lt;&lt; 1)</code></td><td>Swaps bit 0↔1, 2↔3, ..., 30↔31 in O(1)</td></tr>
+      <tr><td>Gray code</td><td><code>n ^ (n &gt;&gt; 1)</code></td><td>Adjacent integers differ by 1 bit</td></tr>
+      <tr><td>Built-in O(1) bit helpers</td><td><code>Integer.bitCount(n)</code>, <code>Integer.highestOneBit(n)</code>, <code>Integer.numberOfLeadingZeros(n)</code>, <code>Integer.numberOfTrailingZeros(n)</code></td><td>Hardware-speed 32-bit inspection</td></tr>
+    </table>
+  </section>
+
+  <!-- TOPIC 2: INPUT IN JAVA -->
+  <section class="topic-sec" id="input">
+    <div class="sec-hdr">
+      <h2>2. Input in Java (Scanner, Parsing &amp; String Extraction)</h2>
+      <span class="sec-badge">Unlocks Q26 – Q50</span>
+    </div>
+
+    <h3>2.1 <code>Scanner</code> Methods &amp; Whitespace Behavior</h3>
+    <ul>
+      <li><code>sc.nextInt()</code>, <code>sc.nextLong()</code>, <code>sc.nextDouble()</code> — skip leading spaces/newlines and parse the next number token.</li>
+      <li><code>sc.next()</code> — reads a single whitespace-delimited word (skips spaces).</li>
+      <li><code>sc.nextLine()</code> — reads the entire remaining line up to <code>\n</code>, preserving spaces!</li>
+    </ul>
+
+    <div class="callout">
+      <strong>⚠️ The <code>nextInt()</code> + <code>nextLine()</code> Newline Trap:</strong><br>
+      Calling <code>sc.nextInt()</code> leaves the trailing <code>'\n'</code> in the input buffer! A subsequent <code>sc.nextLine()</code> immediately reads an empty string <code>""</code>. Always consume the leftover newline with an extra <code>sc.nextLine();</code> OR parse via <code>Integer.parseInt(sc.nextLine().trim())</code>.
+    </div>
+
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>Scanner sc = new Scanner(System.in);
+int id = sc.nextInt();
+sc.nextLine(); // consume leftover newline!
+String fullName = sc.nextLine();</pre>
+    </div>
+
+    <h3>2.2 Parsing Formatted Strings &amp; Radixes</h3>
+    <ul>
+      <li><strong>Radix Parsing:</strong> <code>Integer.parseInt("101011", 2)</code> $\to$ <code>43</code>; <code>Integer.parseInt("FF", 16)</code> $\to$ <code>255</code>; <code>Long.parseLong(s, 16)</code> for 64-bit values.</li>
+      <li><strong>Fixed / Delimited Formats:</strong> Combine <code>indexOf()</code>, <code>lastIndexOf()</code>, and <code>substring(start, end)</code> to dissect <code>HH:MM:SS</code>, <code>YYYY-MM-DD</code>, <code>a+bi</code>, <code>a/b</code>, emails (<code>@</code>), URLs (<code>://</code>), and <code>key = value</code> lines.</li>
+    </ul>
+
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>String t = sc.next(); // e.g. "01:02:03"
+int h = Integer.parseInt(t.substring(0, 2));
+int m = Integer.parseInt(t.substring(3, 5));
+int s = Integer.parseInt(t.substring(6, 8));
+
+// String rotation check in O(1) lines of code (LeetCode 796):
+boolean isRot = s1.length() == s2.length() &amp;&amp; (s1 + s1).contains(s2);</pre>
+    </div>
+  </section>
+
+  <!-- TOPIC 3: OUTPUT IN JAVA -->
+  <section class="topic-sec" id="output">
+    <div class="sec-hdr">
+      <h2>3. Output in Java (<code>printf</code>, Alignment &amp; Formatting)</h2>
+      <span class="sec-badge">Unlocks Q51 – Q75</span>
+    </div>
+
+    <h3>3.1 <code>print</code> vs <code>println</code> vs <code>printf</code></h3>
+    <ul>
+      <li><code>System.out.print(x)</code> — prints without a trailing newline.</li>
+      <li><code>System.out.println(x)</code> — prints followed by <code>\n</code>.</li>
+      <li><code>System.out.printf(format, args...)</code> / <code>String.format(...)</code> — formatted output with exact width, padding, signs, and decimal precision.</li>
+    </ul>
+
+    <h3>3.2 Essential <code>printf</code> Format Specifiers</h3>
+    <table>
+      <tr><th>Specifier</th><th>Example Input</th><th>Output</th><th>Meaning</th></tr>
+      <tr><td><code>%.2f</code></td><td><code>3.14159</code></td><td><code>3.14</code></td><td>Fixed 2 decimal places (rounded)</td></tr>
+      <tr><td><code>%+.2f</code></td><td><code>12.5</code></td><td><code>+12.50</code></td><td>Always show <code>+</code> or <code>-</code> sign</td></tr>
+      <tr><td><code>%02d</code> / <code>%05d</code></td><td><code>7</code></td><td><code>07</code> / <code>00007</code></td><td>Zero-padded integer (great for <code>HH:MM:SS</code>)</td></tr>
+      <tr><td><code>%02X</code> / <code>%x</code></td><td><code>255</code></td><td><code>FF</code> / <code>ff</code></td><td>Hexadecimal (uppercase / lowercase)</td></tr>
+      <tr><td><code>%,d</code></td><td><code>1000000</code></td><td><code>1,000,000</code></td><td>Thousands comma grouping</td></tr>
+      <tr><td><code>%-10s</code> / <code>%6d</code></td><td><code>"Pen"</code>, <code>5</code></td><td><code>"Pen       "</code>, <code>"     5"</code></td><td>Left-aligned (<code>-</code>) vs right-aligned width</td></tr>
+      <tr><td><code>%.2e</code></td><td><code>1234.5</code></td><td><code>1.23e+03</code></td><td>Scientific notation</td></tr>
+      <tr><td><code>%%</code></td><td><code>75.0</code> with <code>%.1f%%</code></td><td><code>75.0%</code></td><td>Literal percent sign</td></tr>
+    </table>
+
+    <h3>3.3 Escape Sequences &amp; Loop-Free Patterns</h3>
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>// Escape quotes and backslashes:
+System.out.println("\"C:\\Users\\" + user + "\\" + file + "\"");
+
+// Loop-free framed box using String.repeat():
+String bar = "*".repeat(word.length() + 4);
+System.out.println(bar + "\n* " + word + " *\n" + bar);</pre>
+    </div>
+  </section>
+
+  <!-- TOPIC 4: VARIABLES & O(1) THINKING -->
+  <section class="topic-sec" id="variables">
+    <div class="sec-hdr">
+      <h2>4. Variables &amp; O(1) Thinking Formulas</h2>
+      <span class="sec-badge">Unlocks Q76 – Q100</span>
+    </div>
+
+    <h3>4.1 Variable Tricks &amp; Order of Evaluation</h3>
+    <ul>
+      <li><strong>Swap Without Temp Variable:</strong> <code>a ^= b; b ^= a; a ^= b;</code> (or arithmetic <code>a = a + b; b = a - b; a = a - b;</code>).</li>
+      <li><strong>Pre/Post Increment:</strong> <code>x++</code> returns the old value then increments; <code>++x</code> increments first then returns the new value. Thus <code>x++ + ++x</code> evaluates to <code>2 * x + 2</code> and leaves <code>x + 2</code>.</li>
+      <li><strong>Cyclic 3-Variable Rotation:</strong> Save one variable (<code>int t = c; c = b; b = a; a = t;</code>) to rotate right `(a, b, c) -> (c, a, b)`.</li>
+    </ul>
+
+    <h3>4.2 Closed-Form O(1) Formulas (Zero Loops Needed!)</h3>
+    <table>
+      <tr><th>Problem</th><th>O(1) Variable Formula</th></tr>
+      <tr><td>Sum <code>1..n</code></td><td><code>n * (n + 1) / 2</code> (use <code>long</code>; divide even term first for huge <code>n</code>)</td></tr>
+      <tr><td>Sum of squares <code>1²..n²</code></td><td><code>n * (n + 1) * (2 * n + 1) / 6</code> (use <code>long</code>)</td></tr>
+      <tr><td>Alternating sum <code>1 - 2 + 3 - ... ± n</code></td><td><code>(n % 2 == 0) ? -(n / 2) : (n + 1) / 2</code></td></tr>
+      <tr><td>XOR sum <code>1 ^ 2 ^ ... ^ n</code></td><td>Switch on <code>n % 4</code>: <code>0→n, 1→1, 2→n+1, 3→0</code></td></tr>
+      <tr><td>Digital Root (LeetCode 258)</td><td><code>n == 0 ? 0 : 1 + (n - 1) % 9</code></td></tr>
+      <tr><td>Multiples of <code>k</code> in <code>[a, b]</code></td><td><code>b / k - (a - 1) / k</code></td></tr>
+      <tr><td>Perfect squares in <code>[a, b]</code></td><td><code>(long) Math.sqrt(b) - (long) Math.sqrt(a - 1)</code></td></tr>
+      <tr><td>Bulb Switcher (LeetCode 319)</td><td><code>(long) Math.sqrt(n)</code></td></tr>
+      <tr><td>Arranging Coins (LeetCode 441)</td><td><code>(long) ((-1 + Math.sqrt(1 + 8.0 * n)) / 2)</code></td></tr>
+      <tr><td>Valid Boomerang (LeetCode 1037)</td><td><code>(x2 - x1) * (y3 - y1) != (y2 - y1) * (x3 - x1)</code> (cast to <code>long</code>!)</td></tr>
+      <tr><td>Rectangle Overlap (LeetCode 223)</td><td><code>ox = Math.max(0L, Math.min(ax2, bx2) - Math.max(ax1, bx1))</code></td></tr>
+      <tr><td>Greedy Notes Breakdown</td><td>Chain <code>count += amt / denom; amt %= denom;</code></td></tr>
+    </table>
+  </section>
+
+  <!-- TOPIC 5: STRING & MATH HELPERS -->
+  <section class="topic-sec" id="math">
+    <div class="sec-hdr">
+      <h2>5. Essential <code>String</code> &amp; <code>Math</code> Methods Reference</h2>
+      <span class="sec-badge">Supporting Toolkit</span>
+    </div>
+
+    <h3>5.1 Key <code>String</code> Methods</h3>
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>s.length()                  // number of characters
+s.charAt(i)                 // char at 0-based index i
+s.substring(a, b)           // slice from index a (inclusive) to b (exclusive)
+s.indexOf(sub)              // first index of sub/char, or -1
+s.lastIndexOf(sub)          // last index of sub/char, or -1
+s.trim()                    // removes leading/trailing whitespace
+s.toUpperCase() / s.toLowerCase()
+s.equals(t) / s.equalsIgnoreCase(t)
+s.startsWith(p) / s.endsWith(p) / s.contains(p)
+s.replace(oldStr, newStr)   // replaces all occurrences
+s.repeat(k)                 // repeats string k times</pre>
+    </div>
+
+    <h3>5.2 Key <code>Math</code> Methods</h3>
+    <div class="code-wrap">
+      <button class="copy-btn">Copy</button>
+      <pre>Math.abs(x)                 // absolute value
+Math.max(a, b) / Math.min(a, b)
+Math.sqrt(x) / Math.cbrt(x) // square root / cube root
+Math.pow(a, b)              // a^b as double
+Math.hypot(dx, dy)          // sqrt(dx*dx + dy*dy) without overflow
+Math.round(x)               // nearest int/long
+Math.floor(x) / Math.ceil(x)
+Math.PI                     // 3.141592653589793</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 Ready to test your understanding?</strong> Click <a href="basic1.html" style="color:inherit;font-weight:700;">Practice Basic 1 →</a> and solve all 100 thinking challenges!
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  const thBtn = document.getElementById('th');
+  function applyTheme(t){
+    if(t==='dark'||t==='light') root.setAttribute('data-theme', t);
+    else root.removeAttribute('data-theme');
+    const isDark = t==='dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    thBtn.textContent = isDark ? '☀️' : '🌙';
+  }
+  let savedTheme = '';
+  try { savedTheme = JSON.parse(localStorage.getItem('th')) || ''; } catch(e) { savedTheme = localStorage.getItem('th') || ''; }
+  applyTheme(savedTheme);
+  thBtn.onclick = () => {
+    const isDark = root.getAttribute('data-theme')==='dark' || (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = isDark ? 'light' : 'dark';
+    try { localStorage.setItem('th', JSON.stringify(next)); } catch(e) {}
+    applyTheme(next);
+  };
+
+  // Topic filtering & deep-link hash support (#datatypes, #input, #output, #variables, #math)
+  const pills = document.querySelectorAll('.topic-pill');
+  const secs = document.querySelectorAll('.topic-sec');
+  function selectTopic(topic, updateHash = true){
+    const valid = ['all','datatypes','input','output','variables','math'].includes(topic) ? topic : 'all';
+    pills.forEach(p => p.classList.toggle('active', p.dataset.topic === valid));
+    secs.forEach(s => s.classList.toggle('hidden', valid !== 'all' && s.id !== valid));
+    if(updateHash){
+      if(valid === 'all') history.replaceState(null, '', 'notes.html');
+      else history.replaceState(null, '', '#' + valid);
+    }
+    if(valid !== 'all') window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  pills.forEach(p => p.onclick = () => selectTopic(p.dataset.topic, true));
+
+  const hash = location.hash.replace('#', '').toLowerCase();
+  if(hash) selectTopic(hash, false);
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace('#', '').toLowerCase() || 'all';
+    selectTopic(h, false);
+  });
+
+  // Copy buttons for code blocks
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.nextElementSibling.textContent;
+      const done = () => { btn.textContent = '✓ Copied'; setTimeout(() => btn.textContent = 'Copy', 1400); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(code).then(done).catch(() => fallback(code));
+      } else fallback(code);
+      function fallback(t){
+        const ta = document.createElement('textarea');
+        ta.value = t; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch(e) {}
+        document.body.removeChild(ta);
+      }
+    };
+  });
+})();
+</script>
+</body>
+</html>

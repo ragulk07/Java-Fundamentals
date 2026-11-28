@@ -560,6 +560,7 @@ button.is-busy{pointer-events:none;opacity:.8}
       <span id="pstat" class="prog-text">0/100 Solved</span>
     </div>
     <a class="btn-icon" href="index.html" title="Back to Quiz Hub" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">🏠</a>
+    <a class="btn-icon" href="notes.html" target="_blank" title="Open Java Study Notes" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">📖</a>
     <button class="btn-icon" id="cloudBtn" title="Firebase Cloud Sync">☁️</button>
     <button class="btn-icon" id="expBtn" title="Export my answers (download JSON)">⬇️</button>
     <button class="btn-icon" id="impBtn" title="Import answers from a JSON file">⬆️</button>
@@ -987,10 +988,18 @@ function draw(){
   // Main Card
   const main=el('div','main-card');
 
-  // Topics
+  // Topics (clickable -> opens matching Study Notes section)
   const tagList=el('div','tag-list');
+  const noteMap={Datatypes:'datatypes',Input:'input',Output:'output',Variables:'variables',Math:'math',Operators:'datatypes'};
   q[0].split('·').map(t=>t.trim()).filter(Boolean).forEach(tag=>{
-    tagList.append(el('span','topic-tag',tag));
+    const slug=noteMap[tag]||'all';
+    const a=el('a','topic-tag','📖 '+tag);
+    a.href='notes.html'+(slug==='all'?'':'#'+slug);
+    a.target='_blank';
+    a.title='Open '+tag+' Study Notes';
+    a.style.textDecoration='none';
+    a.style.cursor='pointer';
+    tagList.append(a);
   });
 
   const title=el('div','q-title',q[1]);
