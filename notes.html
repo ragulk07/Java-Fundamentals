@@ -323,61 +323,60 @@ th {
     <button class="topic-pill" data-topic="datatypes">1. Datatypes &amp; Casting</button>
     <button class="topic-pill" data-topic="input">2. Input in Java</button>
     <button class="topic-pill" data-topic="output">3. Output in Java</button>
-    <button class="topic-pill" data-topic="variables">4. Variables &amp; O(1) Math</button>
+    <button class="topic-pill" data-topic="variables">4. Operators &amp; Variables</button>
     <button class="topic-pill" data-topic="math">5. String &amp; Math Helpers</button>
   </nav>
 
   <!-- TOPIC 1: DATATYPES -->
   <section class="topic-sec" id="datatypes">
     <div class="sec-hdr">
-      <h2>1. Datatypes, Type Casting &amp; Bit Representation</h2>
+      <h2>1. Datatypes &amp; Type Casting</h2>
       <span class="sec-badge">Unlocks Q1 – Q25</span>
     </div>
 
     <h3>1.1 Primitive Datatypes &amp; Exact Ranges</h3>
-    <p>Java has 8 primitive types. Knowing their exact bit widths and overflow boundaries is essential for avoiding silent bugs:</p>
+    <p>Java has 8 primitive types. Knowing their exact sizes and overflow boundaries is essential for avoiding silent bugs:</p>
     <table>
       <tr><th>Type</th><th>Size</th><th>Range / Precision</th><th>When to Use</th></tr>
-      <tr><td><code>byte</code></td><td>8-bit</td><td>-128 to 127</td><td>Raw byte packing, small signed values</td></tr>
+      <tr><td><code>byte</code></td><td>8-bit</td><td>-128 to 127</td><td>Small signed integers, narrowing cast puzzles</td></tr>
       <tr><td><code>short</code></td><td>16-bit</td><td>-32,768 to 32,767</td><td>Compact 16-bit integers</td></tr>
       <tr><td><code>int</code></td><td>32-bit</td><td>-2,147,483,648 to 2,147,483,647 (~2.14×10⁹)</td><td>Default integer type (wraps on overflow!)</td></tr>
-      <tr><td><code>long</code></td><td>64-bit</td><td>-9.22×10¹⁸ to 9.22×10¹⁸</td><td>Products of ints, sums 1..n, timestamps, bitmasks</td></tr>
-      <tr><td><code>float</code></td><td>32-bit</td><td>~6–7 significant decimal digits</td><td>Exact precision lost above <code>16,777,216</code> (2²⁴)</td></tr>
+      <tr><td><code>long</code></td><td>64-bit</td><td>-9.22×10¹⁸ to 9.22×10¹⁸</td><td>Products of ints, sums 1..n, large timestamps</td></tr>
+      <tr><td><code>float</code></td><td>32-bit</td><td>~6–7 significant decimal digits</td><td>Exact int precision lost above <code>16,777,216</code> (2²⁴)</td></tr>
       <tr><td><code>double</code></td><td>64-bit</td><td>~15–16 significant decimal digits</td><td>Default decimal type (geometry, interest, averages)</td></tr>
       <tr><td><code>char</code></td><td>16-bit</td><td>0 to 65,535 (Unicode / ASCII)</td><td>Characters: <code>'0'=48</code>, <code>'A'=65</code>, <code>'a'=97</code></td></tr>
-      <tr><td><code>boolean</code></td><td>1-bit</td><td><code>true</code> or <code>false</code></td><td>Flags, parity checks, comparisons</td></tr>
+      <tr><td><code>boolean</code></td><td>1-bit</td><td><code>true</code> or <code>false</code></td><td>Flags, logical checks, comparisons</td></tr>
     </table>
 
-    <h3>1.2 Overflow &amp; Type Promotion Rules</h3>
+    <h3>1.2 Overflow &amp; Type Casting Rules</h3>
     <div class="callout">
-      <strong>⚠️ Classic Trap:</strong> Multiplying two <code>int</code>s overflows <em>before</em> assignment to a <code>long</code>! Always cast at least one operand to <code>long</code> first: <code>long prod = (long) a * b;</code>
+      <strong>⚠️ Classic Trap:</strong> Multiplying or adding two <code>int</code>s overflows <em>before</em> assignment to a <code>long</code>! Always cast at least one operand to <code>long</code> first: <code>long prod = (long) a * b;</code>
     </div>
     <ul>
-      <li><strong>Overflow-Safe Average:</strong> <code>(a + b) / 2</code> overflows if <code>a + b &gt; Integer.MAX_VALUE</code>. Use <code>((long) a + b) / 2</code> or bitwise <code>(a &amp; b) + ((a ^ b) &gt;&gt; 1)</code>.</li>
-      <li><strong><code>Integer.MIN_VALUE</code> Negation Trap:</strong> <code>-(-2147483648)</code> overflows back to <code>-2147483648</code> in 32-bit <code>int</code> (and <code>Long.MIN_VALUE</code> does the same in 64-bit <code>long</code>!).</li>
-      <li><strong>Narrowing Casts:</strong> Casting <code>(byte) n</code> keeps only the lowest 8 bits; <code>(short) n</code> keeps 16 bits; <code>(int)(char) n</code> keeps 16 unsigned bits (<code>0..65535</code>).</li>
+      <li><strong>Overflow-Safe Average:</strong> <code>(a + b) / 2</code> overflows if <code>a + b &gt; Integer.MAX_VALUE</code>. Cast first: <code>((long) a + b) / 2</code>.</li>
+      <li><strong><code>Integer.MIN_VALUE</code> / <code>Long.MIN_VALUE</code> Negation Trap:</strong> <code>-(-2147483648)</code> overflows back to <code>-2147483648</code> in 32-bit <code>int</code> (and <code>Long.MIN_VALUE</code> does the same in 64-bit <code>long</code>!).</li>
+      <li><strong>Widening vs Narrowing Casts:</strong> Widening (<code>int → long → double</code>) is automatic. Narrowing (<code>double → int</code>, <code>int → byte</code>) requires explicit casting and truncates or wraps: <code>(byte) 130</code> wraps to <code>-126</code>.</li>
+      <li><strong>Rounding vs Truncation:</strong> <code>(int) -2.5</code> truncates toward zero (<code>-2</code>), whereas <code>Math.floor(-2.5)</code> gives <code>-3.0</code>, <code>Math.ceil(-2.5)</code> gives <code>-2.0</code>, and <code>Math.round(-2.5)</code> gives <code>-2</code>.</li>
     </ul>
 
     <h3>1.3 <code>char</code> &amp; ASCII Arithmetic</h3>
     <div class="code-wrap">
       <button class="copy-btn">Copy</button>
       <pre>char c = 'A';
-int digit = '7' - '0';                 // 7 (char digit -> int)
-char toggled = (char) (c ^ 32);        // 'a' (XOR 32 flips bit 5: upper <-> lower)
+int digit = '7' - '0';                  // 7 (char digit -> int)
+char lower = (char) (c + ('a' - 'A'));  // 'a' (add 32 to convert upper -> lower)
+char upper = (char) (lower - 32);       // 'A' (subtract 32 for lower -> upper)
 char shifted = (char) ('a' + (((c - 'a' + k) % 26) + 26) % 26); // circular shift</pre>
     </div>
 
-    <h3>1.4 Bitwise Operators &amp; O(1) Bit Tricks</h3>
+    <h3>1.4 Arithmetic Digit &amp; Division Tricks (<code>/</code> and <code>%</code>)</h3>
     <table>
-      <tr><th>Operation</th><th>Formula / Method</th><th>Meaning</th></tr>
-      <tr><td>Pack 4 bytes into <code>int</code></td><td><code>(a &lt;&lt; 24) | (b &lt;&lt; 16) | (c &lt;&lt; 8) | d</code></td><td>IPv4 / ARGB packing; use <code>val &amp; 0xFFFFFFFFL</code> for unsigned</td></tr>
-      <tr><td>Unpack byte <code>k</code></td><td><code>(n &gt;&gt;&gt; 24) &amp; 0xFF</code></td><td>Unsigned right shift <code>&gt;&gt;&gt;</code> prevents sign extension</td></tr>
-      <tr><td>Opposite signs check</td><td><code>(a ^ b) &lt; 0</code></td><td><code>true</code> iff sign bits differ (no multiplication overflow!)</td></tr>
-      <tr><td>Power of 2 / Power of 4</td><td><code>n &gt; 0 &amp;&amp; (n &amp; (n - 1)) == 0</code></td><td>For power of 4, also check <code>(n &amp; 0x55555555) != 0</code></td></tr>
-      <tr><td>Isolate / Clear lowest 1-bit</td><td><code>n &amp; -n</code> / <code>n &amp; (n - 1)</code></td><td>Core bit tricks used in Fenwick trees &amp; subsets</td></tr>
-      <tr><td>Swap even &amp; odd bits</td><td><code>((n &amp; 0xAAAAAAAA) &gt;&gt;&gt; 1) | ((n &amp; 0x55555555) &lt;&lt; 1)</code></td><td>Swaps bit 0↔1, 2↔3, ..., 30↔31 in O(1)</td></tr>
-      <tr><td>Gray code</td><td><code>n ^ (n &gt;&gt; 1)</code></td><td>Adjacent integers differ by 1 bit</td></tr>
-      <tr><td>Built-in O(1) bit helpers</td><td><code>Integer.bitCount(n)</code>, <code>Integer.highestOneBit(n)</code>, <code>Integer.numberOfLeadingZeros(n)</code>, <code>Integer.numberOfTrailingZeros(n)</code></td><td>Hardware-speed 32-bit inspection</td></tr>
+      <tr><th>Operation</th><th>Formula</th><th>Example</th></tr>
+      <tr><td>Extract last digit / remove last digit</td><td><code>n % 10</code> / <code>n / 10</code></td><td><code>1234 % 10 = 4</code>, <code>1234 / 10 = 123</code></td></tr>
+      <tr><td>Ceiling division <code>⌈a / b⌉</code> (positive ints)</td><td><code>(a + b - 1) / b</code></td><td><code>(10 + 3 - 1) / 3 = 4</code></td></tr>
+      <tr><td>Largest multiple of <code>k ≤ n</code></td><td><code>(n / k) * k</code></td><td><code>(10 / 4) * 4 = 8</code></td></tr>
+      <tr><td>Smallest multiple of <code>k ≥ n</code></td><td><code>((n + k - 1) / k) * k</code></td><td><code>((10 + 3) / 4) * 4 = 12</code></td></tr>
+      <tr><td>Count digits of positive int in O(1)</td><td><code>(int) Math.log10(n) + 1</code></td><td><code>(int) Math.log10(1000) + 1 = 4</code></td></tr>
     </table>
   </section>
 
@@ -465,27 +464,33 @@ System.out.println(bar + "\n* " + word + " *\n" + bar);</pre>
     </div>
   </section>
 
-  <!-- TOPIC 4: VARIABLES & O(1) THINKING -->
+  <!-- TOPIC 4: OPERATORS & VARIABLES -->
   <section class="topic-sec" id="variables">
     <div class="sec-hdr">
-      <h2>4. Variables &amp; O(1) Thinking Formulas</h2>
+      <h2>4. Operators, Variables &amp; O(1) Thinking Formulas</h2>
       <span class="sec-badge">Unlocks Q76 – Q100</span>
     </div>
 
-    <h3>4.1 Variable Tricks &amp; Order of Evaluation</h3>
+    <h3>4.1 Core Java Operators</h3>
     <ul>
-      <li><strong>Swap Without Temp Variable:</strong> <code>a ^= b; b ^= a; a ^= b;</code> (or arithmetic <code>a = a + b; b = a - b; a = a - b;</code>).</li>
-      <li><strong>Pre/Post Increment:</strong> <code>x++</code> returns the old value then increments; <code>++x</code> increments first then returns the new value. Thus <code>x++ + ++x</code> evaluates to <code>2 * x + 2</code> and leaves <code>x + 2</code>.</li>
-      <li><strong>Cyclic 3-Variable Rotation:</strong> Save one variable (<code>int t = c; c = b; b = a; a = t;</code>) to rotate right `(a, b, c) -> (c, a, b)`.</li>
+      <li><strong>Arithmetic:</strong> <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> (integer division truncates!), <code>%</code> (remainder keeps dividend's sign in Java: <code>-7 % 3 == -1</code>).</li>
+      <li><strong>Relational &amp; Logical:</strong> <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code>, combined with <code>&amp;&amp;</code> (AND), <code>||</code> (OR), <code>!</code> (NOT).</li>
+      <li><strong>Ternary Operator:</strong> <code>condition ? valueIfTrue : valueIfFalse</code> — great for concise inline choices and nested cascades.</li>
+      <li><strong>Unary Increment:</strong> <code>x++</code> uses old value then increments; <code>++x</code> increments first then uses new value. Thus <code>x++ + ++x</code> equals <code>2 * x + 2</code> and leaves <code>x + 2</code>.</li>
     </ul>
 
-    <h3>4.2 Closed-Form O(1) Formulas (Zero Loops Needed!)</h3>
+    <h3>4.2 Variable Swapping &amp; Rotation</h3>
+    <ul>
+      <li><strong>Swap Without Temp Variable:</strong> <code>a = a + b; b = a - b; a = a - b;</code> (use <code>long</code> if <code>a + b</code> could overflow!).</li>
+      <li><strong>Cyclic 3-Variable Rotation:</strong> Save one variable (<code>int t = c; c = b; b = a; a = t;</code>) to rotate right <code>(a, b, c) → (c, a, b)</code>.</li>
+    </ul>
+
+    <h3>4.3 Closed-Form O(1) Formulas (Zero Loops Needed!)</h3>
     <table>
       <tr><th>Problem</th><th>O(1) Variable Formula</th></tr>
       <tr><td>Sum <code>1..n</code></td><td><code>n * (n + 1) / 2</code> (use <code>long</code>; divide even term first for huge <code>n</code>)</td></tr>
       <tr><td>Sum of squares <code>1²..n²</code></td><td><code>n * (n + 1) * (2 * n + 1) / 6</code> (use <code>long</code>)</td></tr>
       <tr><td>Alternating sum <code>1 - 2 + 3 - ... ± n</code></td><td><code>(n % 2 == 0) ? -(n / 2) : (n + 1) / 2</code></td></tr>
-      <tr><td>XOR sum <code>1 ^ 2 ^ ... ^ n</code></td><td>Switch on <code>n % 4</code>: <code>0→n, 1→1, 2→n+1, 3→0</code></td></tr>
       <tr><td>Digital Root (LeetCode 258)</td><td><code>n == 0 ? 0 : 1 + (n - 1) % 9</code></td></tr>
       <tr><td>Multiples of <code>k</code> in <code>[a, b]</code></td><td><code>b / k - (a - 1) / k</code></td></tr>
       <tr><td>Perfect squares in <code>[a, b]</code></td><td><code>(long) Math.sqrt(b) - (long) Math.sqrt(a - 1)</code></td></tr>
