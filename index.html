@@ -375,19 +375,23 @@ footer {
     applyTheme(next);
   };
 
-  function countSolved(key, total){
+  function countSolved(key){
     try {
       const data = JSON.parse(localStorage.getItem(key) || '{}');
-      return Object.values(data).filter(v => v && v.ok).length;
+      return Object.values(data).filter(v => v && (v.m === 1 || v.ok)).length;
     } catch(e) { return 0; }
   }
-  const ex = countSolved('jq', 363);
-  document.getElementById('stat-existing').textContent = ex + ' / 363 Solved';
-  document.getElementById('bar-existing').style.width = Math.min(100, Math.round(ex * 100 / 363)) + '%';
+  function updateProgress(){
+    const ex = countSolved('jq');
+    document.getElementById('stat-existing').textContent = ex + ' / 363 Solved';
+    document.getElementById('bar-existing').style.width = Math.min(100, Math.round(ex * 100 / 363)) + '%';
 
-  const b1 = countSolved('jq_basic1', 100);
-  document.getElementById('stat-basic1').textContent = b1 + ' / 100 Solved';
-  document.getElementById('bar-basic1').style.width = Math.min(100, Math.round(b1 * 100 / 100)) + '%';
+    const b1 = countSolved('jq_basic1');
+    document.getElementById('stat-basic1').textContent = b1 + ' / 100 Solved';
+    document.getElementById('bar-basic1').style.width = Math.min(100, Math.round(b1 * 100 / 100)) + '%';
+  }
+  updateProgress();
+  window.addEventListener('pageshow', updateProgress);
 })();
 </script>
 </body>
