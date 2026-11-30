@@ -560,7 +560,7 @@ button.is-busy{pointer-events:none;opacity:.8}
       <span id="pstat" class="prog-text">0/100 Solved</span>
     </div>
     <a class="btn-icon" href="index.html" title="Back to Quiz Hub" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">🏠</a>
-    <button class="btn-icon" id="cloudBtn" title="Firebase Cloud Sync">☁️</button>
+    <button class="btn-icon" id="cloudBtn" title="Supabase Cloud Sync">⚡</button>
     <button class="btn-icon" id="expBtn" title="Export my answers (download JSON)">⬇️</button>
     <button class="btn-icon" id="impBtn" title="Import answers from a JSON file">⬆️</button>
     <input type="file" id="impFile" accept=".json,application/json" style="display:none">
@@ -587,11 +587,11 @@ button.is-busy{pointer-events:none;opacity:.8}
 <div id="app"></div>
 </div>
 
-<!-- Firebase Sync Modal -->
+<!-- Supabase Cloud Sync Modal -->
 <div id="cloudModal" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-hdr">
-      <div class="modal-title"><span>☁️</span> Firebase Cloud Sync</div>
+      <div class="modal-title"><span>⚡</span> Supabase Cloud Sync</div>
       <button class="modal-close" id="cloudCloseBtn" title="Close">&times;</button>
     </div>
     <div id="syncStatusBadge" class="sync-badge off">⚪ Not Connected</div>
@@ -603,8 +603,8 @@ button.is-busy{pointer-events:none;opacity:.8}
     </div>
 
     <div class="sync-form-grp">
-      <label>Paste Firebase Config (JSON or JavaScript code):</label>
-      <textarea id="syncConfigInput" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  databaseURL: &quot;https://...firebaseio.com&quot;,&#10;  projectId: &quot;...&quot;&#10;};"></textarea>
+      <label>Paste Supabase Config (JSON <code>{"url":"...","anonKey":"..."}</code> or URL + Key on 2 lines):</label>
+      <textarea id="syncConfigInput" placeholder="https://your-project.supabase.co&#10;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
     </div>
 
     <div class="sync-btn-row">
@@ -615,11 +615,23 @@ button.is-busy{pointer-events:none;opacity:.8}
     </div>
 
     <div class="sync-guide">
-      <b>Quick 2-minute Firebase Setup:</b>
+      <b>Quick 2-minute Supabase Setup:</b>
       <ol>
-        <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console</a> and click <b>Create a project</b>.</li>
-        <li>In the sidebar, click <b>Build &gt; Realtime Database</b> &rarr; click <b>Create Database</b> (select <i>Start in test mode</i>).</li>
-        <li>Go to <b>Project Settings (⚙️) &gt; General</b> &rarr; under <i>Your apps</i> click Web (<b>&lt;/&gt;</b>) &rarr; copy the <code>firebaseConfig</code> and paste it above!</li>
+        <li>Go to <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase Dashboard</a> &rarr; <b>New Project</b>.</li>
+        <li>Open <b>SQL Editor</b> and run this table setup (<a href="#" id="copySqlLink">Copy SQL</a>):<br>
+          <code style="display:block;white-space:pre-wrap;font-size:10.5px;margin:5px 0;padding:6px;border-radius:6px;background:var(--surface-alt);">create table if not exists quiz_progress (
+  profile text not null,
+  track text not null,
+  data jsonb not null default '{}'::jsonb,
+  cur_q integer not null default 0,
+  ed_txt_color text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (profile, track)
+);
+alter table quiz_progress enable row level security;
+create policy "Public sync" on quiz_progress for all using (true) with check (true);</code>
+        </li>
+        <li>Go to <b>Project Settings &gt; API</b>, copy your <b>Project URL</b> and <b>anon public key</b>, and paste them above!</li>
       </ol>
     </div>
   </div>
@@ -1879,48 +1891,39 @@ function initTheme(){
 }
 
 const cloudSync = {
-  db: null,
+  client: null,
   connected: false,
   timer: null,
   lastLocalUpdate: 0,
   lastRemoteUpdate: 0,
-  fbApp: null,
+  track: 'existing',
+  defaultConfig: null,
 
   parseConfig(raw) {
     if (!raw) return null;
     raw = raw.trim();
     try {
       const obj = JSON.parse(raw);
-      if (obj.apiKey && (obj.projectId || obj.databaseURL)) return obj;
-    } catch(e) {}
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        const fn = new Function('return (' + match[0] + ')');
-        const obj = fn();
-        if (obj && obj.apiKey) return obj;
-      } catch(e) {}
+      const url = obj.url || obj.supabaseUrl || obj.SUPABASE_URL;
+      const key = obj.anonKey || obj.key || obj.supabaseKey || obj.SUPABASE_ANON_KEY;
+      if (url && key) return { url: url.trim(), anonKey: key.trim() };
+    } catch (e) {}
+    const lines = raw.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+    if (lines.length >= 2 && /^https?:\/\//i.test(lines[0])) {
+      return { url: lines[0], anonKey: lines[1] };
     }
+    const urlM = raw.match(/https?:\/\/[a-z0-9-]+\.supabase\.co/i);
+    const keyM = raw.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+/);
+    if (urlM && keyM) return { url: urlM[0], anonKey: keyM[0] };
     return null;
   },
 
-  defaultConfig: {
-    apiKey: "AIzaSyCudxoUA_Kygf7froxkCYcgYdC75VmqgHM",
-    authDomain: "codeeditor-b26d8.firebaseapp.com",
-    databaseURL: "https://codeeditor-b26d8-default-rtdb.firebaseio.com",
-    projectId: "codeeditor-b26d8",
-    storageBucket: "codeeditor-b26d8.firebasestorage.app",
-    messagingSenderId: "353675018201",
-    appId: "1:353675018201:web:366d581482f4f7d1b763c8",
-    measurementId: "G-CYLTECYQTH"
-  },
-
   getProfile() {
-    const p = store.get('fb_profile', 'default') || 'default';
+    const p = store.get('sb_profile', 'default') || 'default';
     return p.replace(/[^a-zA-Z0-9_-]/g, '_');
   },
 
-  state: 'off', msg: '', _ref: null, sdkPromise: null,
+  state: 'off', msg: '', _channel: null, sdkPromise: null,
   T: { sdk: 12000, reach: 10000, write: 10000 },
 
   withTimeout(p, ms, msg) {
@@ -1929,25 +1932,24 @@ const cloudSync = {
   },
 
   loadSDK() {
-    if (window.firebase && firebase.database) return Promise.resolve();
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
     if (this.sdkPromise) return this.sdkPromise;
     const load = src => new Promise((res, rej) => {
       const el = document.createElement('script');
       el.src = src; el.onload = res;
-      el.onerror = () => rej(new Error('Could not load the Firebase library. Check your internet connection or ad-blocker.'));
+      el.onerror = () => rej(new Error('Could not load Supabase SDK. Check your internet connection or ad-blocker.'));
       document.head.appendChild(el);
     });
     this.sdkPromise = this.withTimeout(
-      load('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js')
-        .then(() => load('https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js')),
-      this.T.sdk, 'Firebase library took too long to load. Check your internet connection.'
+      load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'),
+      this.T.sdk, 'Supabase SDK took too long to load.'
     ).catch(e => { this.sdkPromise = null; throw e; });
     return this.sdkPromise;
   },
 
   detach() {
-    try { if (this._ref) this._ref.off(); } catch (e) {}
-    this._ref = null;
+    try { if (this._channel && this.client) this.client.removeChannel(this._channel); } catch (e) {}
+    this._channel = null;
   },
 
   setState(state, msg) {
@@ -1956,56 +1958,49 @@ const cloudSync = {
     this.updateUI(state === 'error' ? this.msg : undefined);
   },
 
-  /* mode: 'startup' (quiet, remote may update local) | 'manual' (verifies, merges cloud + local, never wipes cloud) */
   async connect(cfg, mode) {
     this.detach();
-    this.setState('connecting', 'Loading Firebase…');
+    this.setState('connecting', 'Loading Supabase…');
     try {
       await this.loadSDK();
-      cfg = Object.assign({}, cfg);
-      if (!cfg.databaseURL && cfg.projectId) cfg.databaseURL = 'https://' + cfg.projectId + '-default-rtdb.firebaseio.com';
-      if (!cfg.databaseURL) throw new Error('Config has no databaseURL. Create a Realtime Database in Firebase first.');
-      if (firebase.apps.length) { try { await firebase.app().delete(); } catch (e) {} }
-      this.fbApp = firebase.initializeApp(cfg);
-      this.db = firebase.database();
+      if (!cfg || !cfg.url || !cfg.anonKey) throw new Error('Invalid Supabase URL or Anon Key.');
+      this.client = window.supabase.createClient(cfg.url, cfg.anonKey);
 
-      this.setState('connecting', 'Contacting database…');
-      await this.withTimeout(new Promise(res => {
-        const r = this.db.ref('.info/connected');
-        const h = r.on('value', snap => { if (snap.val() === true) { r.off('value', h); res(); } });
-      }), this.T.reach, 'Cannot reach the database server. Check your internet and the databaseURL in your config.');
+      this.setState('connecting', 'Contacting Supabase…');
+      const profile = this.getProfile();
+      const { data: row, error } = await this.withTimeout(
+        this.client.from('quiz_progress').select('*').eq('profile', profile).eq('track', this.track).maybeSingle(),
+        this.T.reach, 'Cannot reach Supabase. Check your Project URL, Anon Key, and SQL table.'
+      );
+      if (error) throw new Error(error.message || 'Supabase query failed. Did you run the SQL table setup?');
 
       let merged = 0;
-      if (mode === 'manual') {
-        this.setState('connecting', 'Checking access & merging your progress…');
-        const ref = this.db.ref('quiz_users/' + this.getProfile());
-        let snap;
-        try {
-          snap = await this.withTimeout(ref.once('value'), this.T.write, 'The database did not answer. Check the Realtime Database rules (test mode).');
-        } catch (e) {
-          if (/permission/i.test(e.message)) throw new Error('Permission denied. In Firebase set the Realtime Database rules to allow read/write (test mode).');
-          throw e;
-        }
-        const data = snap.val();
-        if (data && data.ST) {
+      if (row && row.data) {
+        const remoteUpdated = row.updated_at ? Date.parse(row.updated_at) : 0;
+        if (mode === 'manual' || remoteUpdated > this.lastLocalUpdate) {
           const tpl = TPL.trim();
-          Object.keys(data.ST).forEach(k => {
-            const c = data.ST[k]; if (!c) return;
+          Object.keys(row.data).forEach(k => {
+            const c = row.data[k]; if (!c) return;
             const l = ST[k];
             if (!l || !l.c || l.c.trim() === tpl) { ST[k] = Object.assign({}, c, l && l.f ? { f: l.f } : {}); merged++; }
           });
           try { localStorage.setItem('jq', JSON.stringify(ST)); } catch (e) {}
         }
-        this.connected = true; this.state = 'on';
+      }
+
+      this.connected = true; this.state = 'on';
+      if (mode === 'manual') {
         const ok = await this.pushToCloud();
-        if (!ok) throw new Error(this.lastError || 'Could not save to the database.');
+        if (!ok) throw new Error(this.lastError || 'Could not save to Supabase.');
+        draw();
+      } else if (merged > 0) {
         draw();
       }
       this.listen();
-      this.setState('on', merged ? ('Connected. Loaded ' + merged + ' answers from the cloud.') : '');
+      this.setState('on', merged ? ('Connected to Supabase. Loaded ' + merged + ' answers.') : '');
       return { ok: true, merged };
     } catch (e) {
-      console.warn('Firebase connect error:', e);
+      console.warn('Supabase connect error:', e);
       this.detach();
       this.setState('error', e.message || String(e));
       return { ok: false, error: e.message };
@@ -2013,107 +2008,113 @@ const cloudSync = {
   },
 
   init() {
-    const rawCfg = store.get('fb_cfg', this.defaultConfig);
+    const rawCfg = store.get('sb_cfg', this.defaultConfig);
     if (!rawCfg) { this.updateUI(); return; }
-    const cfg = this.parseConfig(typeof rawCfg === 'string' ? rawCfg : JSON.stringify(rawCfg));
-    if (!cfg) { this.updateUI(); return; }
+    const cfg = typeof rawCfg === 'string' ? this.parseConfig(rawCfg) : rawCfg;
+    if (!cfg || !cfg.url || !cfg.anonKey) { this.updateUI(); return; }
     this.connect(cfg, 'startup');
   },
 
   listen() {
-    if (!this.db) return;
+    if (!this.client) return;
     const profile = this.getProfile();
     this.detach();
-    this._ref = this.db.ref('quiz_users/' + profile);
-    this._ref.on('value', snap => {
-      const data = snap.val();
-      if (!data) return;
-      if (data.updated && data.updated > this.lastLocalUpdate) {
-        this.lastRemoteUpdate = data.updated;
-        if (data.ST) {
-          Object.assign(ST, data.ST);
-          try { localStorage.setItem('jq', JSON.stringify(ST)); } catch(e) {}
-        }
-        if (data.ed_txt_color !== undefined) {
-          try { localStorage.setItem('ed_txt_color', JSON.stringify(data.ed_txt_color)); } catch(e) {}
-          if (data.ed_txt_color) {
-            document.documentElement.style.setProperty('--ed-text', data.ed_txt_color);
-          } else {
-            document.documentElement.style.removeProperty('--ed-text');
+    try {
+      this._channel = this.client
+        .channel('sync_' + this.track + '_' + profile)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_progress', filter: 'profile=eq.' + profile }, payload => {
+          const data = payload && payload.new;
+          if (!data || data.track !== this.track) return;
+          const remoteTs = data.updated_at ? Date.parse(data.updated_at) : 0;
+          if (remoteTs > this.lastLocalUpdate) {
+            this.lastRemoteUpdate = remoteTs;
+            if (data.data) {
+              Object.assign(ST, data.data);
+              try { localStorage.setItem('jq', JSON.stringify(ST)); } catch (e) {}
+            }
+            if (data.ed_txt_color !== undefined) {
+              try { localStorage.setItem('ed_txt_color', JSON.stringify(data.ed_txt_color)); } catch (e) {}
+              if (data.ed_txt_color) document.documentElement.style.setProperty('--ed-text', data.ed_txt_color);
+              else document.documentElement.style.removeProperty('--ed-text');
+            }
+            nav();
+            const ta = document.querySelector('textarea');
+            if (ta && ST[cur] && ST[cur].c !== undefined && ta.value !== ST[cur].c) {
+              ta.value = ST[cur].c;
+              const gut = document.querySelector('.gut');
+              if (gut) gut.textContent = ta.value.split('\n').map((_, i) => i + 1).join('\n');
+            }
           }
-        }
-        nav();
-        const ta = document.querySelector('textarea');
-        if (ta && ST[cur] && ST[cur].c !== undefined && ta.value !== ST[cur].c) {
-          ta.value = ST[cur].c;
-          const gut = document.querySelector('.gut');
-          if (gut) gut.textContent = ta.value.split('\n').map((_,i)=>i+1).join('\n');
-        }
-      }
-    }, err => {
-      console.warn('Firebase listen error:', err);
-      this.setState('error', 'Permission denied. Set your Realtime Database rules to allow read/write (test mode).');
-    });
+        })
+        .subscribe();
+    } catch (e) {}
   },
 
   saveDebounced() {
-    if (!this.connected || !this.db) return;
+    if (!this.connected || !this.client) return;
     clearTimeout(this.timer);
     this.setBtnStatus('syncing');
-    this.timer = setTimeout(() => {
-      this.pushToCloud();
-    }, 1200);
+    this.timer = setTimeout(() => { this.pushToCloud(); }, 1200);
   },
 
   async pushToCloud() {
-    if (!this.connected || !this.db) return false;
+    if (!this.connected || !this.client) return false;
     const profile = this.getProfile();
     const now = Date.now();
     this.lastLocalUpdate = now;
     try {
-      await this.withTimeout(this.db.ref('quiz_users/' + profile).set({
-        ST: JSON.parse(JSON.stringify(ST)),   // strips undefined values Firebase rejects
-        cur_q: cur,
-        ed_txt_color: store.get('ed_txt_color', '') || '',
-        updated: now
-      }), this.T.write, 'Saving timed out. Check your internet connection and database rules.');
+      const { error } = await this.withTimeout(
+        this.client.from('quiz_progress').upsert({
+          profile,
+          track: this.track,
+          data: JSON.parse(JSON.stringify(ST)),
+          cur_q: cur,
+          ed_txt_color: store.get('ed_txt_color', '') || '',
+          updated_at: new Date(now).toISOString()
+        }, { onConflict: 'profile,track' }),
+        this.T.write, 'Saving to Supabase timed out.'
+      );
+      if (error) throw new Error(error.message);
       this.lastError = '';
       this.setBtnStatus('synced');
       return true;
     } catch (e) {
-      console.error('Firebase save error:', e);
-      this.lastError = /permission/i.test(e.message) ? 'Permission denied. Set the Realtime Database rules to allow read/write.' : e.message;
+      console.error('Supabase save error:', e);
+      this.lastError = e.message;
       this.setBtnStatus('error');
       return false;
     }
   },
 
   async pullFromCloud() {
-    if (!this.connected || !this.db) { alert('Not connected to Firebase.'); return false; }
+    if (!this.connected || !this.client) { alert('Not connected to Supabase.'); return false; }
     const profile = this.getProfile();
     try {
-      const snap = await this.withTimeout(this.db.ref('quiz_users/' + profile).once('value'), this.T.write, 'The database did not answer in time.');
-      const data = snap.val();
-      if (data && data.ST) {
-        Object.keys(data.ST).forEach(k => { if (data.ST[k]) ST[k] = data.ST[k]; });
-        try { localStorage.setItem('jq', JSON.stringify(ST)); } catch(e) {}
+      const { data, error } = await this.withTimeout(
+        this.client.from('quiz_progress').select('*').eq('profile', profile).eq('track', this.track).maybeSingle(),
+        this.T.write, 'Supabase did not answer in time.'
+      );
+      if (error) throw new Error(error.message);
+      if (data && data.data) {
+        Object.keys(data.data).forEach(k => { if (data.data[k]) ST[k] = data.data[k]; });
+        try { localStorage.setItem('jq', JSON.stringify(ST)); } catch (e) {}
         if (data.ed_txt_color !== undefined) {
-          try { localStorage.setItem('ed_txt_color', JSON.stringify(data.ed_txt_color)); } catch(e) {}
+          try { localStorage.setItem('ed_txt_color', JSON.stringify(data.ed_txt_color)); } catch (e) {}
           if (data.ed_txt_color) document.documentElement.style.setProperty('--ed-text', data.ed_txt_color);
           else document.documentElement.style.removeProperty('--ed-text');
         }
         if (typeof data.cur_q === 'number' && data.cur_q >= 0 && data.cur_q < Q.length) {
           cur = data.cur_q;
-          try { localStorage.setItem('cur_q', JSON.stringify(cur)); } catch(e) {}
+          try { localStorage.setItem('cur_q', JSON.stringify(cur)); } catch (e) {}
         }
         draw();
-        alert('✓ Successfully pulled progress from Firebase!');
+        alert('✓ Successfully pulled progress from Supabase!');
         return true;
       }
-      alert('No data found in cloud for profile: ' + profile);
+      alert('No data found in Supabase for profile: ' + profile + ' (' + this.track + ')');
       return false;
-    } catch(e) {
-      alert('Error pulling from cloud: ' + e.message);
+    } catch (e) {
+      alert('Error pulling from Supabase: ' + e.message);
       return false;
     }
   },
@@ -2121,49 +2122,58 @@ const cloudSync = {
   setBtnStatus(status) {
     const btn = $('cloudBtn');
     if (!btn) return;
-    const busy = this.state === 'connecting' || status === 'syncing';
-    btn.classList.toggle('spin', busy);
-    if (this.state === 'connecting') {
-      btn.textContent = '🔄'; btn.title = 'Connecting to Firebase…';
-    } else if (!this.connected) {
-      btn.textContent = this.state === 'error' ? '⚠️' : '☁️';
-      btn.title = this.state === 'error' ? ('Firebase: ' + this.msg) : 'Firebase Cloud Sync (Not Connected)';
-    } else if (status === 'syncing') {
-      btn.textContent = '🔄'; btn.title = 'Syncing with Firebase...';
+    btn.classList.remove('sync-on', 'sync-ing');
+    if (status === 'syncing') {
+      btn.classList.add('sync-ing');
+      btn.textContent = '⏳';
+      btn.title = 'Saving to Supabase…';
+    } else if (status === 'synced') {
+      btn.classList.add('sync-on');
+      btn.textContent = '⚡✓';
+      btn.title = 'Synced with Supabase (' + this.getProfile() + ')';
     } else if (status === 'error') {
-      btn.textContent = '⚠️'; btn.title = 'Firebase Sync Error: ' + (this.lastError || '');
-    } else {
-      btn.textContent = '☁️✓'; btn.title = 'Firebase Connected (' + this.getProfile() + ')';
+      btn.textContent = '⚡⚠️';
+      btn.title = 'Supabase sync error — click to open settings';
     }
   },
 
-  updateUI(customErr) {
-    this.setBtnStatus(this.connected ? 'synced' : 'disconnected');
+  updateUI(errMsg) {
     const badge = $('syncStatusBadge');
     const pushBtn = $('syncPushBtn');
     const pullBtn = $('syncPullBtn');
     const discBtn = $('syncDisconnectBtn');
+    const btn = $('cloudBtn');
     if (!badge) return;
-    const show = (b, on) => { if (b) b.style.display = on ? 'inline-block' : 'none'; };
 
-    if (this.state === 'connecting') {
-      badge.className = 'sync-badge busy';
-      badge.replaceChildren();
-      const sp = document.createElement('span'); sp.className = 'spinner';
-      badge.append(sp, this.msg || 'Connecting…');
-      show(pushBtn, false); show(pullBtn, false); show(discBtn, false);
-    } else if (customErr) {
+    const msg = errMsg !== undefined ? errMsg : (this.state === 'error' ? this.msg : '');
+    if (msg) {
       badge.className = 'sync-badge err';
-      badge.textContent = '⚠️ ' + customErr;
-      show(pushBtn, false); show(pullBtn, false); show(discBtn, true);
+      badge.textContent = '⚠️ ' + msg;
+    } else if (this.state === 'connecting') {
+      badge.className = 'sync-badge off';
+      badge.textContent = '⏳ ' + (this.msg || 'Connecting…');
     } else if (this.connected) {
       badge.className = 'sync-badge ok';
-      badge.textContent = '🟢 Connected · Profile: ' + this.getProfile() + (this.msg ? ' · ' + this.msg : '');
-      show(pushBtn, true); show(pullBtn, true); show(discBtn, true);
+      badge.textContent = '🟢 Connected (Profile: ' + this.getProfile() + ' · ' + this.track + ')';
     } else {
       badge.className = 'sync-badge off';
       badge.textContent = '⚪ Not Connected';
-      show(pushBtn, false); show(pullBtn, false); show(discBtn, false);
+    }
+    const on = this.connected;
+    if (pushBtn) pushBtn.style.display = on ? 'inline-block' : 'none';
+    if (pullBtn) pullBtn.style.display = on ? 'inline-block' : 'none';
+    if (discBtn) discBtn.style.display = on ? 'inline-block' : 'none';
+    if (btn) {
+      btn.classList.remove('sync-on', 'sync-ing');
+      if (this.state === 'connecting') {
+        btn.classList.add('sync-ing'); btn.textContent = '⏳'; btn.title = this.msg || 'Connecting to Supabase…';
+      } else if (on) {
+        btn.classList.add('sync-on'); btn.textContent = '⚡✓'; btn.title = 'Synced with Supabase (' + this.getProfile() + ')';
+      } else if (msg) {
+        btn.textContent = '⚡⚠️'; btn.title = 'Supabase sync error — click to fix';
+      } else {
+        btn.textContent = '⚡'; btn.title = 'Supabase Cloud Sync (Not connected)';
+      }
     }
   }
 };
@@ -2179,13 +2189,30 @@ function initCloudModal() {
   const discBtn = $('syncDisconnectBtn');
   const profileInput = $('syncProfileInput');
   const configInput = $('syncConfigInput');
+  const copySqlLink = $('copySqlLink');
 
   if (!modal || !openBtn) return;
 
+  if (copySqlLink) copySqlLink.onclick = (e) => {
+    e.preventDefault();
+    const sql = `create table if not exists quiz_progress (
+  profile text not null,
+  track text not null,
+  data jsonb not null default '{}'::jsonb,
+  cur_q integer not null default 0,
+  ed_txt_color text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (profile, track)
+);
+alter table quiz_progress enable row level security;
+create policy "Public sync" on quiz_progress for all using (true) with check (true);`;
+    copyToClipboard(sql, copySqlLink, '✓ SQL Copied!', 'Copy SQL');
+  };
+
   openBtn.onclick = () => {
-    profileInput.value = store.get('fb_profile', 'default');
-    const savedCfg = store.get('fb_cfg', cloudSync.defaultConfig);
-    configInput.value = typeof savedCfg === 'string' ? savedCfg : (savedCfg ? JSON.stringify(savedCfg, null, 2) : '');
+    profileInput.value = store.get('sb_profile', 'default');
+    const savedCfg = store.get('sb_cfg', null);
+    configInput.value = savedCfg ? (savedCfg.url + '\n' + savedCfg.anonKey) : '';
     cloudSync.updateUI();
     modal.classList.add('open');
   };
@@ -2205,15 +2232,15 @@ function initCloudModal() {
   connectBtn.onclick = async () => {
     if (connectBtn.disabled) return;
     const raw = configInput.value.trim();
-    if (!raw) { cloudSync.updateUI('Paste your Firebase config first.'); return; }
+    if (!raw) { cloudSync.updateUI('Paste your Supabase URL and Anon Key first.'); return; }
     const parsed = cloudSync.parseConfig(raw);
-    if (!parsed) { cloudSync.updateUI('Could not read that config. Paste the firebaseConfig object (JSON or JavaScript).'); return; }
+    if (!parsed) { cloudSync.updateUI('Could not read URL & Anon Key. Paste URL on line 1 and Anon Key on line 2.'); return; }
     const profile = (profileInput.value.trim() || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
-    store.set('fb_profile', profile);
+    store.set('sb_profile', profile);
     const done = busy(connectBtn, 'Connecting…');
     try {
       const r = await cloudSync.connect(parsed, 'manual');
-      if (r.ok) store.set('fb_cfg', parsed);
+      if (r.ok) store.set('sb_cfg', parsed);
     } finally { done(); }
   };
 
@@ -2222,23 +2249,23 @@ function initCloudModal() {
     const done = busy(pushBtn, 'Pushing…');
     try {
       const ok = await cloudSync.pushToCloud();
-      if (ok) alert('✓ Local progress pushed to Firebase cloud!');
+      if (ok) alert('✓ Local progress pushed to Supabase!');
       else cloudSync.updateUI(cloudSync.lastError || 'Push failed.');
     } finally { done(); }
   };
 
   if (pullBtn) pullBtn.onclick = async () => {
     if (pullBtn.disabled) return;
-    if (!confirm('Pull cloud progress? This will update your local code and quiz results with the cloud data.')) return;
+    if (!confirm('Pull cloud progress? This will update your local code and quiz results with Supabase data.')) return;
     const done = busy(pullBtn, 'Pulling…');
     try { await cloudSync.pullFromCloud(); } finally { done(); }
   };
 
   if (discBtn) discBtn.onclick = () => {
-    if (confirm('Disconnect Firebase cloud sync? Your local data will remain intact.')) {
-      localStorage.removeItem('fb_cfg');
+    if (confirm('Disconnect Supabase sync? Your local data will remain intact.')) {
+      localStorage.removeItem('sb_cfg');
       cloudSync.detach();
-      cloudSync.db = null;
+      cloudSync.client = null;
       configInput.value = '';
       cloudSync.setState('off');
     }
