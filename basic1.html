@@ -1510,7 +1510,10 @@ const cloudSync = {
   lastLocalUpdate: 0,
   lastRemoteUpdate: 0,
   track: 'basic1',
-  defaultConfig: null,
+  defaultConfig: {
+    url: 'https://gnkwzyteazayegkcygrw.supabase.co',
+    anonKey: 'sb_publishable_ZoRXEYgOC1SP3xnxn8f4pg_cYSvFYJK'
+  },
 
   parseConfig(raw) {
     if (!raw) return null;
@@ -1824,7 +1827,7 @@ create policy "Public sync" on quiz_progress for all using (true) with check (tr
 
   openBtn.onclick = () => {
     profileInput.value = store.get('sb_profile', 'default');
-    const savedCfg = store.get('sb_cfg', null);
+    const savedCfg = store.get('sb_cfg', cloudSync.defaultConfig);
     configInput.value = savedCfg ? (savedCfg.url + '\n' + savedCfg.anonKey) : '';
     cloudSync.updateUI();
     modal.classList.add('open');
